@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Correlação TUSS + Portes CBHPM — Rol ANS RN 465/2021</title>
+    <!-- Dados enriquecidos: TUSS ANS + Portes CBHPM 2023 -->
+    <script src="dados_cbhpm.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', sans-serif; background: linear-gradient(135deg, #1a5276, #117a65); min-height: 100vh; padding: 20px; }
+        .container { max-width: 1600px; margin: 0 auto; background: #fff; border-radius: 12px; box-shadow: 0 20px 60px rgba(0,0,0,.3); overflow: hidden; }
+
+        /* Header */
+        .header { background: linear-gradient(135deg, #1a5276, #117a65); color: #fff; padding: 28px 30px; text-align: center; }
+        .header h1 { font-size: 24px; margin-bottom: 6px; }
+        .header p  { font-size: 13px; opacity: .9; margin-bottom: 3px; }
+        .version-badge { display: inline-block; background: rgba(255,255,255,.2); padding: 4px 12px; border-radius: 20px; font-size: 12px; margin-top: 8px; }
+
+        /* Info bar */
+        .info-bar { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; padding: 16px 30px; background: #f8f9fa; border-bottom: 1px solid #e0e0e0; }
+        .info-item { display: flex; flex-direction: column; }
+        .info-label { font-size: 11px; color: #666; font-weight: 600; text-transform: uppercase; margin-bottom: 3px; }
+        .info-value { font-size: 18px; color: #333; font-weight: 700; }
+
+        /* Controles de busca */
+        .controls { padding: 16px 30px; background: #fff; border-bottom: 1px solid #e0e0e0; display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+        .search-box { flex: 1; min-width: 280px; display: flex; gap: 10px; align-items: center; }
+        .search-box input { flex: 1; padding: 10px 15px; border: 2px solid #e0e0e0; border-radius: 6px; font-size: 14px; transition: border-color .3s; }
+        .search-box input:focus { outline: none; border-color: #117a65; }
+        .clear-btn { padding: 10px 15px; border: 2px solid #e0e0e0; background: #fff; border-radius: 6px; cursor: pointer; font-size: 13px; font-weight: 600; color: #666; transition: all .3s; white-space: nowrap; }
+        .clear-btn:hover { border-color: #dc3545; color: #dc3545; }
+        .filter-group { display: flex; gap: 8px; flex-wrap: wrap; }
+        .filter-btn { padding: 8px 14px; border: 2px solid #e0e0e0; background: #fff; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 500; transition: all .3s; white-space: nowrap; }
+        .filter-btn:hover { border-color: #117a65; color: #117a65; }
+        .filter-btn.active { background: #117a65; color: #fff; border-color: #117a65; }
+
+        /* Tabela */
+        .table-wrapper { overflow-x: auto; padding: 16px 30px; max-height: 620px; overflow-y: auto; }
+        table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+        thead { background: #f0f4f8; position: sticky; top: 0; z-index: 10; }
+        th { padding: 10px 12px; text-align: left; font-weight: 700; color: #2c3e50; border-bottom: 2px solid #d0d7de; cursor: pointer; user-select: none; white-space: nowrap; transition: background .2s; font-size: 12px; }
+        th:hover { background: #dde8f0; }
+        th.sortable::after { content: ' ⇅'; opacity: .4; font-size: 10px; }
+        th.sorted-asc::after  { content: ' ↑'; opacity: 1; color: #117a65; }
+        th.sorted-desc::after { content: ' ↓'; opacity: 1; color: #117a65; }
+        td { padding: 10px 12px; border-bottom: 1px solid #f0f0f0; color: #444; vertical-align: top; }
+        tr:hover td { background: #f8fffe; }
+        tr:nth-child(even) td { background: #fafafa; }
+        tr:nth-child(even):hover td { background: #f0faf8; }
+
+        /* Badges de cobertura */
+        .badge { display: inline-block; padding: 2px 7px; border-radius: 10px; font-size: 10px; font-weight: 700; margin: 1px; }
+        .badge-amb { background: #d4edda; color: #155724; }
+        .badge-hco { background: #cce5ff; color: #004085; }
+        .badge-hso { background: #d1ecf1; color: #0c5460; }
+        .badge-od  { background: #fff3cd; color: #856404; }
+        .badge-pac { background: #f8d7da; color: #721c24; }
+        .badge-dut { background: #e2d9f3; color: #4a235a; font-size: 9px; }
+
+        /* Badges de porte */
+        .porte-badge { display: inline-block; padding: 3px 9px; border-radius: 5px; font-size: 11px; font-weight: 700; background: #1a5276; color: #fff; white-space: nowrap; }
+        .porte-badge.sem-porte { background: #e9ecef; color: #6c757d; font-weight: 400; }
+        .aux-badge { display: inline-block; padding: 2px 7px; border-radius: 5px; font-size: 11px; font-weight: 600; background: #0e6655; color: #fff; }
+        .anest-badge { display: inline-block; padding: 2px 7px; border-radius: 5px; font-size: 11px; font-weight: 600; background: #7d6608; color: #fff; }
+
+        /* Coluna de código */
+        .cod { font-family: 'Courier New', monospace; font-weight: 700; color: #1a5276; font-size: 12px; }
+
+        /* Linha de detalhe expandida */
+        .detail-row td { background: #f0faf8 !important; padding: 8px 12px; }
+        .detail-content { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; font-size: 12px; }
+        .detail-item { display: flex; flex-direction: column; }
+        .detail-label { font-size: 10px; color: #666; font-weight: 700; text-transform: uppercase; margin-bottom: 2px; }
+        .detail-value { color: #333; }
+
+        /* Botão expandir */
+        .btn-expand { background: none; border: none; cursor: pointer; color: #117a65; font-size: 14px; padding: 2px 6px; border-radius: 4px; transition: background .2s; }
+        .btn-expand:hover { background: #d4efea; }
+
+        /* Stats bar */
+        .stats { padding: 12px 30px; background: #f8f9fa; border-top: 1px solid #e0e0e0; display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: #666; flex-wrap: wrap; gap: 8px; }
+
+        /* Loading */
+        .loading { text-align: center; padding: 60px 20px; color: #666; }
+        .spinner { width: 40px; height: 40px; border: 4px solid #e0e0e0; border-top-color: #117a65; border-radius: 50%; animation: spin 1s linear infinite; margin: 0 auto 16px; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .no-results { text-align: center; padding: 40px; color: #999; font-size: 15px; }
+
+        /* Legenda */
+        .legenda { padding: 12px 30px; background: #f8f9fa; border-top: 1px solid #e0e0e0; font-size: 11px; color: #555; display: flex; gap: 16px; flex-wrap: wrap; align-items: center; }
+        .legenda strong { color: #333; margin-right: 4px; }
+
+        /* Responsivo */
+        @media (max-width: 768px) {
+            .table-wrapper { padding: 10px; }
+            .controls { padding: 12px; }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+
+    <!-- Header -->
+    <div class="header">
+        <h1>&#128203; Correlação TUSS + Portes CBHPM 2023</h1>
+        <p>Procedimentos com Cobertura Obrigatória — Rol ANS RN 465/2021 e alterações</p>
+        <p style="font-size:12px;margin-top:6px;opacity:.8">Enriquecido com Porte Cirúrgico, N° de Auxiliares e Porte Anestésico (CBHPM 2023)</p>
+        <span class="version-badge" id="meta-version">Carregando...</span>
+    </div>
+
+    <!-- Info bar -->
+    <div class="info-bar">
+        <div class="info-item"><span class="info-label">Total de Procedimentos</span><span class="info-value" id="total-records">—</span></div>
+        <div class="info-item"><span class="info-label">Com Porte CBHPM</span><span class="info-value" id="com-porte">—</span></div>
+        <div class="info-item"><span class="info-label">Com DUT</span><span class="info-value" id="com-dut">—</span></div>
+        <div class="info-item"><span class="info-label">Cobertura AMB</span><span class="info-value" id="cnt-amb">—</span></div>
+        <div class="info-item"><span class="info-label">Cobertura HCO/HSO</span><span class="info-value" id="cnt-hco">—</span></div>
+        <div class="info-item"><span class="info-label">Exibidos</span><span class="info-value" id="displayed-count">—</span></div>
+    </div>
+
+    <!-- Controles de busca -->
+    <div class="controls">
+        <div class="search-box">
+            <input type="text" id="searchInput" placeholder="&#128269; Buscar por código TUSS, terminologia, procedimento, grupo...">
+            <button class="clear-btn" id="clearBtn">&#10005; Limpar</button>
+        </div>
+        <div class="filter-group">
+            <button class="filter-btn active" data-filter="all">Todos</button>
+            <button class="filter-btn" data-filter="amb">AMB</button>
+            <button class="filter-btn" data-filter="hco">HCO</button>
+            <button class="filter-btn" data-filter="hso">HSO</button>
+            <button class="filter-btn" data-filter="od">OD</button>
+            <button class="filter-btn" data-filter="pac">PAC</button>
+            <button class="filter-btn" data-filter="dut">Com DUT</button>
+            <button class="filter-btn" data-filter="sem_porte">Sem Porte CBHPM</button>
+        </div>
+    </div>
+
+    <!-- Área da tabela -->
+    <div class="table-wrapper">
+        <div class="loading" id="loadingBox">
+            <div class="spinner"></div>
+            <p>Carregando dados enriquecidos...</p>
+        </div>
+        <table id="dataTable" style="display:none">
+            <thead>
+                <tr>
+                    <th style="width:28px"></th>
+                    <th class="sortable" data-col="codigo_tuss">Código TUSS</th>
+                    <th class="sortable" data-col="terminologia_tuss">Terminologia TUSS</th>
+                    <th>Cobertura</th>
+                    <th class="sortable" data-col="porte">Porte</th>
+                    <th class="sortable" data-col="num_auxiliares">Aux.</th>
+                    <th class="sortable" data-col="porte_anestesico">Anestesia</th>
+                    <th class="sortable" data-col="subgrupo">Subgrupo</th>
+                    <th class="sortable" data-col="grupo">Grupo</th>
+                </tr>
+            </thead>
+            <tbody id="tableBody"></tbody>
+        </table>
+        <div id="noResults" class="no-results" style="display:none">&#128269; Nenhum resultado encontrado para esta busca.</div>
+    </div>
+
+    <!-- Legenda -->
+    <div class="legenda">
+        <strong>Cobertura:</strong>
+        <span><span class="badge badge-amb">AMB</span> Ambulatorial</span>
+        <span><span class="badge badge-hco">HCO</span> Hosp. c/ Obstetrícia</span>
+        <span><span class="badge badge-hso">HSO</span> Hosp. s/ Obstetrícia</span>
+        <span><span class="badge badge-od">OD</span> Odontológico</span>
+        <span><span class="badge badge-pac">PAC</span> Plano Ambulatorial Clínico</span>
+        <span><span class="badge badge-dut">DUT 00</span> Diretriz de Utilização</span>
+        &nbsp;|&nbsp;
+        <strong>CBHPM:</strong>
+        <span><span class="porte-badge">8A</span> Porte Cirúrgico</span>
+        <span><span class="aux-badge">2</span> N° Auxiliares</span>
+        <span><span class="anest-badge">5</span> Porte Anestésico</span>
+    </div>
+
+    <div class="stats">
+        <span>&#128161; Clique nos cabeçalhos para ordenar | &#9654; para expandir detalhes do procedimento</span>
+        <span id="filter-info"></span>
+    </div>
+
+</div>
+
+<script>
+// ─── Estado global ────────────────────────────────────────────────────────────
+var allRecords = [], filtered = [];
+var currentFilter = 'all', sortCol = null, sortDir = 'asc';
+var expandedRows = {};
+
+// ─── DOM ──────────────────────────────────────────────────────────────────────
+function $(id) { return document.getElementById(id); }
+var searchInput  = $('searchInput'), clearBtn     = $('clearBtn');
+var tableBody    = $('tableBody'),   dataTable    = $('dataTable');
+var loadingBox   = $('loadingBox');
+var noResults    = $('noResults'),   displayedCnt = $('displayed-count');
+var filterInfo   = $('filter-info');
+var headers      = document.querySelectorAll('th.sortable');
+
+// ─── Inicialização ────────────────────────────────────────────────────────────
+window.addEventListener('DOMContentLoaded', function() {
+    if (typeof TABELA_ANS_ENRIQUECIDA !== 'undefined' && TABELA_ANS_ENRIQUECIDA.length) {
+        inicializar(TABELA_ANS_ENRIQUECIDA);
+    } else {
+        // Tentar fetch do JSON
+        fetch('tabela_ans_enriquecida.json')
+            .then(function(r) { return r.json(); })
+            .then(function(d) { inicializar(d); })
+            .catch(function() {
+                loadingBox.innerHTML = '<p style="color:#c0392b;font-size:14px;">&#9888; Arquivo <strong>dados_cbhpm.js</strong> não encontrado. Certifique-se de que o arquivo está na mesma pasta que este HTML.</p>';
+            });
+    }
+});
+
+// ─── Inicializar com dados ────────────────────────────────────────────────────
+function inicializar(registros) {
+    allRecords = registros;
+
+    var comPorte = registros.filter(function(r) { return r.cbhpm && r.cbhpm.porte; }).length;
+    var comDut   = registros.filter(function(r) { return r.dut && r.dut.length > 0; }).length;
+    var cntAmb   = registros.filter(function(r) { return r.coberturas && r.coberturas.amb; }).length;
+    var cntHco   = registros.filter(function(r) { return r.coberturas && (r.coberturas.hco || r.coberturas.hso); }).length;
+
+    $('total-records').textContent = registros.length.toLocaleString('pt-BR');
+    $('com-porte').textContent     = comPorte.toLocaleString('pt-BR');
+    $('com-dut').textContent       = comDut.toLocaleString('pt-BR');
+    $('cnt-amb').textContent       = cntAmb.toLocaleString('pt-BR');
+    $('cnt-hco').textContent       = cntHco.toLocaleString('pt-BR');
+    $('meta-version').textContent  = 'TUSS 2026.05 + CBHPM 2023';
+
+    loadingBox.style.display = 'none';
+    dataTable.style.display  = '';
+    buscar();
+}
+
+// ─── Busca e filtro ───────────────────────────────────────────────────────────
+function buscar() {
+    var q = searchInput.value.toLowerCase().trim();
+    filtered = allRecords.filter(function(r) {
+        // Filtro de texto
+        var ok1 = !q || (
+            (r.codigo_tuss || '').toLowerCase().indexOf(q) >= 0 ||
+            (r.terminologia_tuss || '').toLowerCase().indexOf(q) >= 0 ||
+            (r.procedimentos_rol || []).some(function(p) { return p.toLowerCase().indexOf(q) >= 0; }) ||
+            (r.subgrupo || '').toLowerCase().indexOf(q) >= 0 ||
+            (r.grupo || '').toLowerCase().indexOf(q) >= 0 ||
+            (r.capitulo || '').toLowerCase().indexOf(q) >= 0 ||
+            (r.cbhpm && (r.cbhpm.descricao || '').toLowerCase().indexOf(q) >= 0)
+        );
+        // Filtro de segmentação/DUT
+        var ok2 = true;
+        if (currentFilter === 'amb')       ok2 = r.coberturas && r.coberturas.amb;
+        else if (currentFilter === 'hco')  ok2 = r.coberturas && r.coberturas.hco;
+        else if (currentFilter === 'hso')  ok2 = r.coberturas && r.coberturas.hso;
+        else if (currentFilter === 'od')   ok2 = r.coberturas && r.coberturas.od;
+        else if (currentFilter === 'pac')  ok2 = r.coberturas && r.coberturas.pac;
+        else if (currentFilter === 'dut')  ok2 = r.dut && r.dut.length > 0;
+        else if (currentFilter === 'sem_porte') ok2 = !r.cbhpm || !r.cbhpm.porte;
+        return ok1 && ok2;
+    });
+
+    // Ordenação
+    if (sortCol) {
+        filtered.sort(function(a, b) {
+            var av = getVal(a, sortCol), bv = getVal(b, sortCol);
+            if (!isNaN(av) && !isNaN(bv)) { av = parseFloat(av); bv = parseFloat(bv); }
+            else { av = String(av).toLowerCase(); bv = String(bv).toLowerCase(); }
+            return av < bv ? (sortDir === 'asc' ? -1 : 1) : av > bv ? (sortDir === 'asc' ? 1 : -1) : 0;
+        });
+    }
+
+    renderizar();
+    filterInfo.textContent = filtered.length < allRecords.length
+        ? 'Mostrando ' + filtered.length.toLocaleString('pt-BR') + ' de ' + allRecords.length.toLocaleString('pt-BR') + ' registros'
+        : 'Mostrando todos os ' + allRecords.length.toLocaleString('pt-BR') + ' registros';
+}
+
+function getVal(r, col) {
+    if (col === 'porte')           return (r.cbhpm && r.cbhpm.porte) || '';
+    if (col === 'num_auxiliares')  return (r.cbhpm && r.cbhpm.num_auxiliares) || '';
+    if (col === 'porte_anestesico') return (r.cbhpm && r.cbhpm.porte_anestesico) || '';
+    return r[col] || '';
+}
+
+// ─── Renderização ─────────────────────────────────────────────────────────────
+function renderizar() {
+    tableBody.innerHTML = '';
+    displayedCnt.textContent = filtered.length.toLocaleString('pt-BR');
+    if (!filtered.length) { noResults.style.display = 'block'; return; }
+    noResults.style.display = 'none';
+
+    var frag = document.createDocumentFragment();
+    filtered.forEach(function(r, idx) {
+        var tr = document.createElement('tr');
+        tr.dataset.idx = idx;
+
+        // Badges de cobertura
+        var cob = '';
+        if (r.coberturas) {
+            if (r.coberturas.amb) cob += '<span class="badge badge-amb">AMB</span>';
+            if (r.coberturas.hco) cob += '<span class="badge badge-hco">HCO</span>';
+            if (r.coberturas.hso) cob += '<span class="badge badge-hso">HSO</span>';
+            if (r.coberturas.od)  cob += '<span class="badge badge-od">OD</span>';
+            if (r.coberturas.pac) cob += '<span class="badge badge-pac">PAC</span>';
+        }
+        if (r.dut && r.dut.length > 0) {
+            r.dut.forEach(function(d) { cob += '<span class="badge badge-dut">DUT ' + d + '</span>'; });
+        }
+        if (!cob) cob = '<span style="color:#aaa">—</span>';
+
+        // Porte CBHPM
+        var porte = r.cbhpm && r.cbhpm.porte
+            ? '<span class="porte-badge">' + esc(r.cbhpm.porte) + '</span>'
+            : '<span class="porte-badge sem-porte">—</span>';
+        var aux = r.cbhpm && r.cbhpm.num_auxiliares
+            ? '<span class="aux-badge">' + esc(r.cbhpm.num_auxiliares) + '</span>'
+            : '<span style="color:#aaa">—</span>';
+        var anest = r.cbhpm && r.cbhpm.porte_anestesico
+            ? '<span class="anest-badge">' + esc(r.cbhpm.porte_anestesico) + '</span>'
+            : '<span style="color:#aaa">—</span>';
+
+        // Terminologia: truncar se muito longa
+        var term = esc(r.terminologia_tuss || '—');
+
+        tr.innerHTML =
+            '<td><button class="btn-expand" onclick="toggleDetail(' + idx + ')" title="Ver detalhes">&#9654;</button></td>' +
+            '<td><span class="cod">' + esc(r.codigo_tuss) + '</span></td>' +
+            '<td style="max-width:320px">' + term + '</td>' +
+            '<td style="white-space:nowrap">' + cob + '</td>' +
+            '<td>' + porte + '</td>' +
+            '<td>' + aux + '</td>' +
+            '<td>' + anest + '</td>' +
+            '<td style="max-width:180px;font-size:11px;color:#666">' + esc(r.subgrupo || '—') + '</td>' +
+            '<td style="max-width:160px;font-size:11px;color:#666">' + esc(r.grupo || '—') + '</td>';
+
+        frag.appendChild(tr);
+
+        // Linha de detalhe (oculta inicialmente)
+        var trDetail = document.createElement('tr');
+        trDetail.id = 'detail-' + idx;
+        trDetail.className = 'detail-row';
+        trDetail.style.display = 'none';
+
+        var procs = (r.procedimentos_rol || []).join('<br>') || '—';
+        var cbhpmDesc = (r.cbhpm && r.cbhpm.descricao) ? esc(r.cbhpm.descricao) : '—';
+        var cbhpmGrupo = (r.cbhpm && r.cbhpm.desc_grupo) ? esc(r.cbhpm.desc_grupo) + ' > ' + esc(r.cbhpm.desc_subgrupo || '') : '—';
+        var resolucao = esc(r.resolucao_normativa || '—');
+        var vigencia  = esc(r.vigencia || '—');
+        var capitulo  = esc(r.capitulo || '—');
+        var custo     = (r.cbhpm && r.cbhpm.custo_operacional) ? esc(r.cbhpm.custo_operacional) : '—';
+
+        trDetail.innerHTML = '<td colspan="9"><div class="detail-content">' +
+            '<div class="detail-item"><span class="detail-label">Procedimentos do ROL</span><span class="detail-value" style="font-size:11px">' + procs + '</span></div>' +
+            '<div class="detail-item"><span class="detail-label">Descrição CBHPM</span><span class="detail-value" style="font-size:11px">' + cbhpmDesc + '</span></div>' +
+            '<div class="detail-item"><span class="detail-label">Grupo CBHPM</span><span class="detail-value" style="font-size:11px">' + cbhpmGrupo + '</span></div>' +
+            '<div class="detail-item"><span class="detail-label">Capítulo ANS</span><span class="detail-value" style="font-size:11px">' + capitulo + '</span></div>' +
+            '<div class="detail-item"><span class="detail-label">Resolução Normativa</span><span class="detail-value" style="font-size:11px">' + resolucao + '</span></div>' +
+            '<div class="detail-item"><span class="detail-label">Vigência</span><span class="detail-value" style="font-size:11px">' + vigencia + '</span></div>' +
+            '</div></td>';
+
+        frag.appendChild(trDetail);
+    });
+    tableBody.appendChild(frag);
+}
+
+function toggleDetail(idx) {
+    var row = document.getElementById('detail-' + idx);
+    if (!row) return;
+    var btn = document.querySelector('tr[data-idx="' + idx + '"] .btn-expand');
+    if (row.style.display === 'none') {
+        row.style.display = '';
+        if (btn) btn.textContent = '▼';
+    } else {
+        row.style.display = 'none';
+        if (btn) btn.textContent = '▶';
+    }
+}
+
+function esc(v) {
+    if (v == null) return '—';
+    return String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// ─── Eventos ──────────────────────────────────────────────────────────────────
+clearBtn.addEventListener('click', function() { searchInput.value = ''; searchInput.focus(); buscar(); });
+searchInput.addEventListener('input', buscar);
+document.querySelectorAll('.filter-btn').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+        document.querySelectorAll('.filter-btn').forEach(function(b) { b.classList.remove('active'); });
+        btn.classList.add('active');
+        currentFilter = btn.dataset.filter;
+        buscar();
+    });
+});
+headers.forEach(function(h) {
+    h.addEventListener('click', function() {
+        headers.forEach(function(x) { x.classList.remove('sorted-asc','sorted-desc'); });
+        if (sortCol === h.dataset.col) sortDir = sortDir === 'asc' ? 'desc' : 'asc';
+        else { sortCol = h.dataset.col; sortDir = 'asc'; }
+        h.classList.add(sortDir === 'asc' ? 'sorted-asc' : 'sorted-desc');
+        buscar();
+    });
+});
+</script>
+</body>
+</html>
